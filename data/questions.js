@@ -1,7 +1,14 @@
 const coreQuestions = require('./questions-core');
 const w3Questions = require('./questions-w3');
+const popularQuestions = require('./questions-popular');
+const generateBank = require('./questions-bank-500');
 
-const ALL_QUESTIONS = [...coreQuestions, ...w3Questions];
+const BASE_QUESTIONS = [...coreQuestions, ...w3Questions, ...popularQuestions];
+const TARGET_TOTAL = 500;
+const EXTRA_NEEDED = Math.max(0, TARGET_TOTAL - BASE_QUESTIONS.length);
+const generatedQuestions = generateBank(EXTRA_NEEDED);
+
+const ALL_QUESTIONS = [...BASE_QUESTIONS, ...generatedQuestions];
 
 // Validate dataset integrity on load
 const seenIds = new Set();
@@ -12,6 +19,9 @@ for (const q of ALL_QUESTIONS) {
   seenIds.add(q.id);
   if (!Array.isArray(q.hiddenTests) || q.hiddenTests.length !== 6) {
     throw new Error(`Question "${q.id}" must have exactly 6 hidden test cases`);
+  }
+  if (!q.sample || typeof q.sample.input !== 'string' || typeof q.sample.output !== 'string') {
+    throw new Error(`Question "${q.id}" has invalid sample test case`);
   }
 }
 

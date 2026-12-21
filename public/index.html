@@ -3,151 +3,293 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PS CodeLab — Online C++ Coding Compiler</title>
+  <title>PS CodeLab Portal — Safe Browser C++17 Coding Compiler</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo">&lt;/&gt;</div>
-      <div>
-        <div class="brand-title">PS CodeLab</div>
-        <div class="brand-sub">C++17 Practice &amp; Auto-Grader</div>
-      </div>
-    </div>
-
-    <div class="topbar-center">
-      <span class="pill pill-compiler" id="compilerBadge">Checking compiler...</span>
-      <span class="pill pill-bank" id="bankCountBadge">0 Questions</span>
-    </div>
-
-    <div class="topbar-actions">
-      <button class="btn btn-ghost" id="browseAllBtn" type="button">Browse All</button>
-      <button class="btn btn-accent" id="newRandomBtn" type="button">🎲 New 2 Random Questions</button>
-    </div>
-  </header>
-
-  <nav class="question-tabs" id="questionTabs" aria-label="Active questions">
-    <!-- Populated dynamically with Question 1 & Question 2 -->
-  </nav>
-
-  <main class="workspace">
-    <!-- Left Pane: Problem Description -->
-    <section class="pane pane-problem" aria-label="Problem statement">
-      <div class="problem-scroll" id="problemPane">
-        <div class="loading-state">Loading 2 random questions...</div>
-      </div>
-    </section>
-
-    <!-- Right Pane: C++ Editor & Test Cases -->
-    <section class="pane pane-editor" aria-label="C++ editor and test runner">
-      <div class="editor-toolbar">
-        <div class="editor-file">
-          <span class="lang-dot"></span>
-          <span>main.cpp</span>
-          <span class="lang-tag">C++17</span>
-        </div>
-        <div class="editor-actions">
-          <button class="btn btn-sm btn-ghost" id="resetCodeBtn" type="button" title="Reset to starter code">Reset</button>
-          <button class="btn btn-sm btn-secondary" id="runSampleBtn" type="button" title="Ctrl+Enter">▶ Run Sample</button>
-          <button class="btn btn-sm btn-secondary" id="runCustomBtn" type="button">⚡ Run Custom</button>
-          <button class="btn btn-sm btn-submit" id="submitHiddenBtn" type="button">✓ Run 6 Hidden Tests</button>
-        </div>
+  <div class="portal-shell">
+    <!-- Slim White Left Icon Sidebar (PCDP Portal style) -->
+    <aside class="sidebar" aria-label="Portal navigation">
+      <div class="sidebar-logo" title="PS CodeLab Portal">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04Z"/>
+          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04Z"/>
+        </svg>
       </div>
 
-      <div class="code-editor-wrap">
-        <pre class="line-numbers" id="lineNumbers" aria-hidden="true">1</pre>
-        <div class="code-surface">
-          <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
-          <textarea
-            id="codeEditor"
-            class="code-editor"
-            spellcheck="false"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="off"
-            aria-label="C++ source code editor"
-          ></textarea>
+      <button class="side-btn" id="sideBrowseBtn" type="button" title="Browse All 500 Questions">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+      </button>
+
+      <button class="side-btn active" id="sideQ1Btn" type="button" title="Question 1">
+        <span class="side-q-label">Q1</span>
+      </button>
+
+      <button class="side-btn" id="sideQ2Btn" type="button" title="Question 2">
+        <span class="side-q-label">Q2</span>
+      </button>
+
+      <button class="side-btn" id="sideShuffleBtn" type="button" title="New 2 Random Questions">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8"/>
+          <line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/>
+          <line x1="15" y1="15" x2="21" y2="21"/>
+          <line x1="4" y1="4" x2="9" y2="9"/>
+        </svg>
+      </button>
+
+      <button class="side-btn" id="sideScrollTestsBtn" type="button" title="Jump to Test Cases">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+      </button>
+
+      <button class="side-btn" id="sideScrollEditorBtn" type="button" title="Jump to Code Editor">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
+        </svg>
+      </button>
+
+      <div class="sidebar-spacer"></div>
+
+      <button class="side-btn side-shield" id="sideFullscreenBtn" type="button" title="Safe Browser Fullscreen">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </button>
+    </aside>
+
+    <!-- Main Portal Area -->
+    <div class="portal-main">
+      <!-- White Top Portal Header -->
+      <header class="portal-header">
+        <div class="header-left">
+          <span class="portal-title">PS CodeLab Portal</span>
+          <span class="bank-pill" id="bankCountBadge">500 Questions</span>
+          <span class="compiler-pill" id="compilerBadge">C++17 Ready</span>
         </div>
-      </div>
 
-      <div class="results-panel">
-        <div class="results-tabs" role="tablist">
-          <button class="rtab active" data-tab="hidden" role="tab" type="button">
-            Hidden Tests (6)
-            <span class="rtab-badge" id="hiddenTabBadge">—</span>
-          </button>
-          <button class="rtab" data-tab="sample" role="tab" type="button">
-            Sample Test
-            <span class="rtab-badge" id="sampleTabBadge">—</span>
-          </button>
-          <button class="rtab" data-tab="custom" role="tab" type="button">
-            Custom Test Case
-          </button>
-        </div>
-
-        <div class="results-body">
-          <!-- Hidden Tests Tab -->
-          <div class="rtab-pane active" id="tab-hidden">
-            <div class="hidden-summary" id="hiddenSummary">
-              Click <strong>Run 6 Hidden Tests</strong> to compile and grade your C++ code against all 6 hidden test cases.
-            </div>
-            <div class="hidden-compile-err hidden" id="hiddenCompileErr"></div>
-            <div class="hidden-grid" id="hiddenGrid"></div>
-          </div>
-
-          <!-- Sample Test Tab -->
-          <div class="rtab-pane" id="tab-sample">
-            <div id="sampleResultBox" class="empty-hint">
-              Click <strong>Run Sample</strong> (or press <code>Ctrl + Enter</code>) to test your code against the sample input.
+        <div class="header-right">
+          <span class="timer-pill" id="timerBadge" title="Elapsed test time">00:00</span>
+          <span class="warn-pill" id="warnBadge" title="Tab switch / window exit warnings">Warnings: 0</span>
+          <button class="btn-header-finish" id="finishTestBtn" type="button">Finish &amp; Submit Test</button>
+          <div class="user-card">
+            <div class="user-avatar" id="userAvatar">S</div>
+            <div class="user-meta">
+              <div class="user-id" id="displayRoll">SAFE-TEST</div>
+              <div class="user-name" id="displayName">Student</div>
             </div>
           </div>
+        </div>
+      </header>
 
-          <!-- Custom Input Tab -->
-          <div class="rtab-pane" id="tab-custom">
-            <div class="custom-grid">
-              <div class="custom-col">
-                <div class="custom-label-row">
-                  <label for="customInput">Your Custom Input (stdin)</label>
-                  <button class="link-btn" id="fillSampleCustomBtn" type="button">Use sample input</button>
-                </div>
-                <textarea
-                  id="customInput"
-                  class="custom-textarea"
-                  placeholder="Enter your own test case input here..."
-                  spellcheck="false"
-                ></textarea>
+      <!-- Scrollable Portal Workspace -->
+      <main class="portal-content" id="portalContent">
+        <!-- Question Switcher Strip -->
+        <div class="q-strip" id="questionTabs" aria-label="Active questions"></div>
+
+        <!-- White Problem Statement Card -->
+        <section class="card problem-card" id="problemPane">
+          <div class="loading-state">Loading 2 random questions from 500 problems...</div>
+        </section>
+
+        <!-- Dark Code Editor Card (matching PCDP Portal screenshot with minimap) -->
+        <section class="editor-shell" id="editorSection">
+          <div class="editor-head">
+            <div class="editor-file">
+              <span class="lang-dot"></span>
+              <span>main.cpp</span>
+              <span class="lang-tag">C++17</span>
+              <span class="feature-hint">Rainbow Brackets • Auto-Close</span>
+            </div>
+            <div class="editor-head-actions">
+              <button class="btn-dark-ghost" id="resetCodeBtn" type="button">Reset Starter</button>
+            </div>
+          </div>
+
+          <div class="code-editor-wrap">
+            <pre class="line-numbers" id="lineNumbers" aria-hidden="true">1</pre>
+            <div class="code-surface">
+              <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+              <textarea
+                id="codeEditor"
+                class="code-editor"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                aria-label="C++ source code editor"
+              ></textarea>
+            </div>
+            <div class="minimap-wrap" aria-hidden="true">
+              <canvas id="codeMinimap" class="code-minimap"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Action Row with prominent Purple Submit button -->
+        <div class="action-bar">
+          <div class="action-left">
+            <span class="shortcut-tip">Shortcut: <code>Ctrl + Enter</code> runs Sample • <code>Tab</code> indents</span>
+          </div>
+          <div class="action-right">
+            <button class="btn btn-outline" id="runSampleBtn" type="button">▶ Run Sample</button>
+            <button class="btn btn-outline" id="runCustomBtn" type="button">⚡ Run Custom</button>
+            <button class="btn btn-purple-submit" id="submitHiddenBtn" type="button">Submit</button>
+          </div>
+        </div>
+
+        <!-- White Custom Input / Output Card (exact PCDP Portal layout) -->
+        <section class="card io-card" aria-label="Custom test case runner">
+          <div class="io-grid">
+            <div class="io-col">
+              <div class="io-label-row">
+                <label for="customInput">Input</label>
+                <button class="text-link" id="fillSampleCustomBtn" type="button">Use sample input</button>
               </div>
-              <div class="custom-col">
-                <div class="custom-label-row">
-                  <span>Program Output</span>
-                  <span class="meta-time" id="customMeta"></span>
-                </div>
-                <pre class="custom-output" id="customOutput">Run your custom test case to see output here.</pre>
+              <textarea
+                id="customInput"
+                class="io-box io-textarea"
+                placeholder="Enter your custom test case input here..."
+                spellcheck="false"
+              ></textarea>
+            </div>
+            <div class="io-col">
+              <div class="io-label-row">
+                <span>Output</span>
+                <span class="io-meta" id="customMeta"></span>
               </div>
+              <pre class="io-box io-output" id="customOutput">Run your custom test case to see output here.</pre>
             </div>
           </div>
+        </section>
+
+        <!-- Separate Test Case Cards: THICK GREEN (PASSED) / THICK RED (NOT PASSED) -->
+        <section class="card testcases-card" id="testcasesSection" aria-label="Test case results">
+          <div class="tc-header">
+            <div>
+              <h2 class="tc-title">Test Case Evaluation</h2>
+              <p class="tc-subtitle">1 Sample Test Case + 6 Hidden Test Cases</p>
+            </div>
+            <div class="tc-overall-badge" id="tcOverallBadge">NOT SUBMITTED</div>
+          </div>
+
+          <div class="compile-err-box hidden" id="hiddenCompileErr"></div>
+
+          <!-- Sample Test Case Card (separate thick green/red card) -->
+          <div id="sampleResultBox"></div>
+
+          <!-- 6 Separate Hidden Test Case Cards (thick green/red) -->
+          <div class="hidden-tc-grid" id="hiddenGrid"></div>
+        </section>
+
+        <!-- Solution Card (Locked during active Safe Browser test; unlocked after Submit) -->
+        <section class="card solution-card" id="solutionCard"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Safe Browser Entry Gate Modal -->
+  <div class="modal-backdrop" id="startTestModal" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="modal-card modal-start">
+      <div class="modal-brand-badge">SAFE BROWSER TEST MODE</div>
+      <h1 id="startTitle">PS CodeLab — Proctored C++17 Test</h1>
+      <p class="modal-desc">
+        You will solve <strong>2 random Array &amp; String problems</strong> drawn from a bank of <strong>500 questions</strong>.
+        Each question has <strong>1 sample test case</strong> and <strong>6 hidden test cases</strong>.
+      </p>
+
+      <div class="rules-box">
+        <div class="rule-item">Fullscreen safe mode activates when you enter the test.</div>
+        <div class="rule-item">Switching tabs, minimizing, or leaving the window triggers an <strong>immediate warning</strong> and increments your warning count.</div>
+        <div class="rule-item">You can only leave this page safely after clicking <strong>Finish &amp; Submit Test</strong>.</div>
+      </div>
+
+      <div class="entry-fields">
+        <div class="entry-field">
+          <label for="entryName">Your Name (optional)</label>
+          <input id="entryName" type="text" placeholder="e.g., VijayPrakash A" maxlength="40" />
+        </div>
+        <div class="entry-field">
+          <label for="entryRoll">Roll No (optional)</label>
+          <input id="entryRoll" type="text" placeholder="e.g., 2024UCS1187" maxlength="24" />
         </div>
       </div>
-    </section>
-  </main>
 
-  <!-- Browse All Questions Modal -->
+      <div class="modal-actions-row">
+        <button class="btn btn-purple-submit btn-lg" id="startTestBtn" type="button">Start Test (Enter Safe Mode)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Switch / Window Blur Warning Modal -->
+  <div class="modal-backdrop hidden" id="warningModal" role="alertdialog" aria-modal="true" aria-labelledby="warnTitle">
+    <div class="modal-card modal-warning">
+      <div class="warn-icon-big">⚠</div>
+      <h2 id="warnTitle">Tab Switch Warning!</h2>
+      <p id="warnMessage" class="modal-desc">
+        You left the test window during an active proctored exam. You can only leave this page after submitting your test.
+      </p>
+      <div class="warn-count-box" id="warnCountBox">Warning #1 Recorded</div>
+      <button class="btn btn-danger-solid btn-lg" id="returnToTestBtn" type="button">Return to Test &amp; Resume</button>
+    </div>
+  </div>
+
+  <!-- Finish & Submit Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="finishModal" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
+    <div class="modal-card modal-finish">
+      <h2 id="finishTitle">Finish &amp; Submit Test?</h2>
+      <p class="modal-desc">
+        Once you submit your test, the safe-browser lock will be lifted, you can safely leave this page, and beginner-friendly C++ solutions will unlock for review.
+      </p>
+      <div class="finish-preview" id="finishPreview"></div>
+      <div class="modal-actions-row">
+        <button class="btn btn-outline" id="cancelFinishBtn" type="button">Continue Coding</button>
+        <button class="btn btn-purple-submit" id="confirmFinishBtn" type="button">Confirm &amp; Submit Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Test Summary Modal -->
+  <div class="modal-backdrop hidden" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-card modal-summary">
+      <div class="summary-badge">✓ TEST SUBMITTED — SAFE TO LEAVE PAGE</div>
+      <h2 id="summaryTitle">Assessment Complete</h2>
+      <div id="summaryContent"></div>
+      <div class="modal-actions-row">
+        <button class="btn btn-outline" id="reviewAfterSubmitBtn" type="button">Review Code &amp; Solutions</button>
+        <button class="btn btn-purple-submit" id="startNewTestBtn" type="button">Start New Random Test (2 Qs)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browse All 500 Questions Modal -->
   <div class="modal-backdrop hidden" id="catalogModal" role="dialog" aria-modal="true" aria-labelledby="catalogTitle">
-    <div class="modal">
-      <div class="modal-header">
+    <div class="modal-card modal-catalog">
+      <div class="catalog-head">
         <div>
-          <h2 id="catalogTitle">All Questions Bank</h2>
-          <p class="modal-sub">Pick any problem to load into the active slot, or close and keep your random pair.</p>
+          <h2 id="catalogTitle">500 Question Bank (Arrays &amp; Strings)</h2>
+          <p class="catalog-sub">Search by title, category, or difficulty and load any problem into your active slot.</p>
         </div>
-        <button class="btn btn-sm btn-ghost" id="closeCatalogBtn" type="button">✕ Close</button>
+        <button class="btn btn-outline btn-sm" id="closeCatalogBtn" type="button">Close</button>
       </div>
-      <div class="modal-search-wrap">
-        <input type="text" id="catalogSearch" class="modal-search" placeholder="Search questions by title or category..." />
+      <div class="catalog-search-wrap">
+        <input type="text" id="catalogSearch" class="catalog-search" placeholder="Search 500 questions (e.g., Kadane, anagram, sliding window, caesar)..." />
       </div>
       <div class="catalog-list" id="catalogList"></div>
     </div>
   </div>
+
+  <!-- Toast Notice -->
+  <div class="toast hidden" id="toastBox" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
