@@ -658,7 +658,8 @@ function renderProblemPane() {
     els.problemPane.innerHTML = `<div class="loading-state">No question loaded.</div>`;
     return;
   }
-  const diffClass = q.difficulty.toLowerCase() === 'medium' ? 'badge-medium' : 'badge-easy';
+  const dLow = q.difficulty.toLowerCase();
+  const diffClass = dLow === 'hard' ? 'badge-hard' : (dLow === 'medium' ? 'badge-medium' : 'badge-easy');
 
   els.problemPane.innerHTML = `
     <div class="prob-meta">

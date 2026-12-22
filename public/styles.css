@@ -426,6 +426,11 @@ body {
   color: #b45309;
 }
 
+.badge-hard {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .badge-cat {
   background: #e0f2fe;
   color: #0369a1;

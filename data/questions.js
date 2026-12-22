@@ -2,13 +2,16 @@ const coreQuestions = require('./questions-core');
 const w3Questions = require('./questions-w3');
 const popularQuestions = require('./questions-popular');
 const generateBank = require('./questions-bank-500');
+const pdfPartA = require('./questions-pdf-part-a');
+const pdfPartB = require('./questions-pdf-part-b');
 
 const BASE_QUESTIONS = [...coreQuestions, ...w3Questions, ...popularQuestions];
-const TARGET_TOTAL = 500;
-const EXTRA_NEEDED = Math.max(0, TARGET_TOTAL - BASE_QUESTIONS.length);
+const TARGET_BASE_TOTAL = 500;
+const EXTRA_NEEDED = Math.max(0, TARGET_BASE_TOTAL - BASE_QUESTIONS.length);
 const generatedQuestions = generateBank(EXTRA_NEEDED);
 
-const ALL_QUESTIONS = [...BASE_QUESTIONS, ...generatedQuestions];
+// Existing 500 + unique new questions from PseudocodeLab PDF (duplicates excluded)
+const ALL_QUESTIONS = [...BASE_QUESTIONS, ...generatedQuestions, ...pdfPartA, ...pdfPartB];
 
 // Validate dataset integrity on load
 const seenIds = new Set();
