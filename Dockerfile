@@ -1,8 +1,12 @@
 FROM node:22-bookworm-slim
 
-# Install g++ so the deployed container compiles and grades C++17 natively
+# Install native C++, C, Python 3, and Java (JDK) toolchains
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends g++ \
+    && apt-get install -y --no-install-recommends \
+        g++ \
+        gcc \
+        python3 \
+        default-jdk-headless \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

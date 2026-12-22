@@ -1,7 +1,8 @@
 const state = {
   questions: [],
   activeIndex: 0,
-  codeById: {},
+  language: 'cpp',
+  codeById: {}, // keyed by `${questionId}::${language}`
   customInputById: {},
   customResultById: {},
   sampleResultById: {},
@@ -21,6 +22,60 @@ const state = {
   studentName: 'Student',
   studentRoll: 'SAFE-TEST'
 };
+
+const LANG_META = {
+  cpp: {
+    label: 'C++17',
+    file: 'main.cpp',
+    color: '#38bdf8',
+    starter: () => `#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your C++ code here\n\n    return 0;\n}`
+  },
+  c: {
+    label: 'C (C11)',
+    file: 'main.c',
+    color: '#2dd4bf',
+    starter: () => `#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main() {\n    // Write your C code here\n\n    return 0;\n}`
+  },
+  python: {
+    label: 'Python 3',
+    file: 'main.py',
+    color: '#facc15',
+    starter: () => `import sys\n\ndef main():\n    data = sys.stdin.read()\n    # Write your Python code here\n\nif __name__ == "__main__":\n    main()\n`
+  },
+  java: {
+    label: 'Java (JDK)',
+    file: 'Main.java',
+    color: '#fb923c',
+    starter: () => `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java code here\n\n    }\n}`
+  }
+};
+
+function codeKey(qid, lang = state.language) {
+  return `${qid}::${lang}`;
+}
+
+function getStarterFor(q, lang = state.language) {
+  if (lang === 'cpp' && q && q.starterCode) return q.starterCode;
+  return LANG_META[lang].starter();
+}
+
+function getSavedCode(q, lang = state.language) {
+  if (!q) return '';
+  const key = codeKey(q.id, lang);
+  if (state.codeById[key] === undefined) {
+    state.codeById[key] = getStarterFor(q, lang);
+  }
+  return state.codeById[key];
+}
+
+function updateLanguageHeader() {
+  const meta = LANG_META[state.language] || LANG_META.cpp;
+  if (els.editorFileName) els.editorFileName.textContent = meta.file;
+  if (els.langDot) els.langDot.style.background = meta.color;
+  if (els.languageSelect && els.languageSelect.value !== state.language) {
+    els.languageSelect.value = state.language;
+  }
+}
 
 const els = {
   compilerBadge: document.getElementById('compilerBadge'),
@@ -50,6 +105,9 @@ const els = {
   codeHighlight: document.getElementById('codeHighlight'),
   codeMinimap: document.getElementById('codeMinimap'),
   lineNumbers: document.getElementById('lineNumbers'),
+  languageSelect: document.getElementById('languageSelect'),
+  editorFileName: document.getElementById('editorFileName'),
+  langDot: document.getElementById('langDot'),
   resetCodeBtn: document.getElementById('resetCodeBtn'),
   runSampleBtn: document.getElementById('runSampleBtn'),
   runCustomBtn: document.getElementById('runCustomBtn'),
@@ -101,14 +159,21 @@ const CPP_KEYWORDS = new Set([
   'namespace', 'new', 'noexcept', 'not', 'nullptr', 'operator', 'or', 'private',
   'protected', 'public', 'return', 'sizeof', 'static', 'struct', 'switch',
   'template', 'this', 'throw', 'true', 'try', 'typedef', 'typename', 'using',
-  'virtual', 'while'
+  'virtual', 'while', 'import', 'package', 'extends', 'implements', 'final',
+  'super', 'throws', 'boolean', 'instanceof', 'interface', 'null',
+  'def', 'elif', 'lambda', 'pass', 'from', 'as', 'in', 'is', 'with', 'yield',
+  'True', 'False', 'None', 'global', 'nonlocal', 'assert', 'raise', 'finally', 'except'
 ]);
 
 const CPP_TYPES = new Set([
   'bool', 'char', 'double', 'float', 'int', 'long', 'short', 'signed', 'unsigned',
-  'void', 'size_t', 'string', 'vector', 'stack', 'queue', 'deque', 'set', 'map',
+  'void', 'size_t', 'string', 'String', 'vector', 'stack', 'queue', 'deque', 'set', 'map',
   'unordered_set', 'unordered_map', 'pair', 'stringstream', 'cin', 'cout', 'cerr',
-  'endl', 'getline', 'std', 'min', 'max', 'swap', 'sort', 'reverse', 'abs'
+  'endl', 'getline', 'std', 'min', 'max', 'swap', 'sort', 'reverse', 'abs',
+  'printf', 'scanf', 'fgets', 'puts', 'strlen', 'strcmp', 'strcpy', 'malloc', 'free',
+  'Scanner', 'System', 'out', 'println', 'print', 'Arrays', 'ArrayList', 'HashMap',
+  'HashSet', 'List', 'Map', 'Set', 'StringBuilder', 'Integer', 'Long', 'Character',
+  'Math', 'len', 'range', 'input', 'str', 'list', 'dict', 'tuple', 'sum', 'sorted', 'enumerate', 'zip'
 ]);
 
 const OPEN_TO_CLOSE = { '(': ')', '{': '}', '[': ']', '"': '"', "'": "'" };
@@ -348,7 +413,15 @@ function tokenizeCpp(code) {
   while (i < n) {
     const ch = code[i];
 
-    if (ch === '/' && code[i + 1] === '/') {
+    // Python # single-line comments
+    if (state.language === 'python' && ch === '#') {
+      const start = i;
+      while (i < n && code[i] !== '\n') i++;
+      tokens.push({ type: 'comment', text: code.slice(start, i) });
+      continue;
+    }
+
+    if (state.language !== 'python' && ch === '/' && code[i + 1] === '/') {
       const start = i;
       i += 2;
       while (i < n && code[i] !== '\n') i++;
@@ -356,7 +429,7 @@ function tokenizeCpp(code) {
       continue;
     }
 
-    if (ch === '/' && code[i + 1] === '*') {
+    if (state.language !== 'python' && ch === '/' && code[i + 1] === '*') {
       const start = i;
       i += 2;
       while (i < n && !(code[i] === '*' && code[i + 1] === '/')) i++;
@@ -365,7 +438,7 @@ function tokenizeCpp(code) {
       continue;
     }
 
-    if (ch === '#') {
+    if ((state.language === 'cpp' || state.language === 'c') && ch === '#') {
       let lineStart = i;
       while (lineStart > 0 && (code[lineStart - 1] === ' ' || code[lineStart - 1] === '\t')) {
         lineStart--;
@@ -536,7 +609,7 @@ function replaceEditorRange(start, end, text, newCursorStart, newCursorEnd = new
   els.codeEditor.selectionStart = newCursorStart;
   els.codeEditor.selectionEnd = newCursorEnd;
   const q = getActiveQuestion();
-  if (q) state.codeById[q.id] = els.codeEditor.value;
+  if (q) state.codeById[codeKey(q.id)] = els.codeEditor.value;
   updateLineNumbers();
 }
 
@@ -811,10 +884,12 @@ function renderSolutionCard() {
 
   document.getElementById('loadSolutionBtn')?.addEventListener('click', () => {
     if (solCode) {
-      state.codeById[q.id] = solCode;
+      state.language = 'cpp';
+      updateLanguageHeader();
+      state.codeById[codeKey(q.id, 'cpp')] = solCode;
       els.codeEditor.value = solCode;
       updateLineNumbers();
-      showToast('Solution loaded into editor.');
+      showToast('C++ solution loaded into editor.');
     }
   });
 }
@@ -822,10 +897,10 @@ function renderSolutionCard() {
 function renderAll() {
   renderQuestionTabs();
   renderProblemPane();
+  updateLanguageHeader();
   const q = getActiveQuestion();
   if (q) {
-    if (state.codeById[q.id] === undefined) state.codeById[q.id] = q.starterCode;
-    els.codeEditor.value = state.codeById[q.id];
+    els.codeEditor.value = getSavedCode(q, state.language);
     updateLineNumbers();
   }
   renderSampleResult(false);
@@ -841,7 +916,12 @@ async function fetchHealth() {
   try {
     const res = await fetch('/api/health');
     const data = await res.json();
-    els.compilerBadge.textContent = data.compiler === 'local-g++' ? '● Native g++17' : '● Online C++17';
+    const langs = data.languages || {};
+    const ready = ['cpp', 'c', 'python', 'java']
+      .filter((k) => langs[k] === 'native')
+      .map((k) => ({ cpp: 'C++', c: 'C', python: 'Py', java: 'Java' }[k]));
+    els.compilerBadge.textContent =
+      ready.length === 4 ? '● C++ • C • Python • Java' : `● Native: ${ready.join(', ') || 'Online'}`;
     els.bankCountBadge.textContent = `${data.questionCount} Questions`;
   } catch {
     els.compilerBadge.textContent = 'Compiler Offline';
@@ -859,7 +939,7 @@ async function loadRandomPair() {
     state.activeIndex = 0;
     els.bankCountBadge.textContent = `${data.totalBank} Questions`;
     for (const q of state.questions) {
-      if (state.codeById[q.id] === undefined) state.codeById[q.id] = q.starterCode;
+      getSavedCode(q, state.language);
       if (state.customInputById[q.id] === undefined) state.customInputById[q.id] = q.sample.input;
     }
     renderAll();
@@ -874,7 +954,7 @@ async function runSample() {
   const q = getActiveQuestion();
   if (!q || state.busy) return;
   const code = els.codeEditor.value;
-  state.codeById[q.id] = code;
+  state.codeById[codeKey(q.id)] = code;
 
   renderSampleResult(true);
   setBusy(true);
@@ -882,7 +962,7 @@ async function runSample() {
     const res = await fetch('/api/run-sample', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ questionId: q.id, code })
+      body: JSON.stringify({ questionId: q.id, code, language: state.language })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Execution failed');
@@ -909,18 +989,18 @@ async function runCustom() {
   if (!q || state.busy) return;
   const code = els.codeEditor.value;
   const stdin = els.customInput.value;
-  state.codeById[q.id] = code;
+  state.codeById[codeKey(q.id)] = code;
   state.customInputById[q.id] = stdin;
 
   els.customOutput.className = 'io-box io-output';
-  els.customOutput.textContent = 'Compiling & running custom test case...';
+  els.customOutput.textContent = `Compiling & running (${LANG_META[state.language].label})...`;
   els.customMeta.textContent = 'Running...';
   setBusy(true);
   try {
     const res = await fetch('/api/run-custom', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, stdin })
+      body: JSON.stringify({ code, stdin, language: state.language })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Execution failed');
@@ -944,7 +1024,7 @@ async function submitQuestion() {
   const q = getActiveQuestion();
   if (!q || state.busy) return;
   const code = els.codeEditor.value;
-  state.codeById[q.id] = code;
+  state.codeById[codeKey(q.id)] = code;
 
   renderSampleResult(true);
   renderHiddenResults(true);
@@ -956,12 +1036,12 @@ async function submitQuestion() {
       fetch('/api/run-sample', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ questionId: q.id, code })
+        body: JSON.stringify({ questionId: q.id, code, language: state.language })
       }).then((r) => r.json()),
       fetch('/api/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ questionId: q.id, code })
+        body: JSON.stringify({ questionId: q.id, code, language: state.language })
       }).then((r) => r.json())
     ]);
 
@@ -1020,7 +1100,7 @@ function renderCatalog(filterText = '') {
         const data = await res.json();
         if (data.question) {
           state.questions[state.activeIndex] = data.question;
-          if (state.codeById[qid] === undefined) state.codeById[qid] = data.question.starterCode;
+          getSavedCode(data.question, state.language);
           if (state.customInputById[qid] === undefined) state.customInputById[qid] = data.question.sample.input;
           els.catalogModal.classList.add('hidden');
           renderAll();
@@ -1098,11 +1178,24 @@ els.runSampleBtn.addEventListener('click', runSample);
 els.runCustomBtn.addEventListener('click', runCustom);
 els.submitHiddenBtn.addEventListener('click', submitQuestion);
 
+els.languageSelect?.addEventListener('change', () => {
+  const q = getActiveQuestion();
+  if (q) state.codeById[codeKey(q.id, state.language)] = els.codeEditor.value;
+  state.language = els.languageSelect.value;
+  updateLanguageHeader();
+  if (q) {
+    els.codeEditor.value = getSavedCode(q, state.language);
+    updateLineNumbers();
+  }
+  showToast(`Switched to ${LANG_META[state.language].label}`);
+});
+
 els.resetCodeBtn.addEventListener('click', () => {
   const q = getActiveQuestion();
   if (!q) return;
-  state.codeById[q.id] = q.starterCode;
-  els.codeEditor.value = q.starterCode;
+  const starter = getStarterFor(q, state.language);
+  state.codeById[codeKey(q.id)] = starter;
+  els.codeEditor.value = starter;
   updateLineNumbers();
 });
 
@@ -1120,7 +1213,7 @@ els.customInput.addEventListener('input', () => {
 
 els.codeEditor.addEventListener('input', () => {
   const q = getActiveQuestion();
-  if (q) state.codeById[q.id] = els.codeEditor.value;
+  if (q) state.codeById[codeKey(q.id)] = els.codeEditor.value;
   updateLineNumbers();
 });
 
@@ -1196,9 +1289,10 @@ els.codeEditor.addEventListener('keydown', (e) => {
       return;
     }
 
-    if (prev === '{' || indent.length > 0) {
+    const indentAfterBlock = prev === '{' || (state.language === 'python' && prev === ':');
+    if (indentAfterBlock || indent.length > 0) {
       e.preventDefault();
-      const extra = prev === '{' ? '    ' : '';
+      const extra = indentAfterBlock ? '    ' : '';
       const inserted = '\n' + indent + extra;
       replaceEditorRange(start, end, inserted, start + inserted.length);
       return;

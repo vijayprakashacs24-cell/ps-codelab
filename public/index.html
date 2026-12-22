@@ -74,7 +74,7 @@
         <div class="header-left">
           <span class="portal-title">PS CodeLab Portal</span>
           <span class="bank-pill" id="bankCountBadge">500 Questions</span>
-          <span class="compiler-pill" id="compilerBadge">C++17 Ready</span>
+          <span class="compiler-pill" id="compilerBadge">C++ • C • Python • Java</span>
         </div>
 
         <div class="header-right">
@@ -105,9 +105,14 @@
         <section class="editor-shell" id="editorSection">
           <div class="editor-head">
             <div class="editor-file">
-              <span class="lang-dot"></span>
-              <span>main.cpp</span>
-              <span class="lang-tag">C++17</span>
+              <span class="lang-dot" id="langDot"></span>
+              <span id="editorFileName">main.cpp</span>
+              <select id="languageSelect" class="lang-select" aria-label="Select programming language">
+                <option value="cpp">C++17</option>
+                <option value="c">C (C11)</option>
+                <option value="python">Python 3</option>
+                <option value="java">Java (JDK)</option>
+              </select>
               <span class="feature-hint">Rainbow Brackets • Auto-Close</span>
             </div>
             <div class="editor-head-actions">
