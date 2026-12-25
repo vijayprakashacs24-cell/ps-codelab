@@ -44,19 +44,68 @@ function toPublicQuestion(q) {
   };
 }
 
-function getRandomQuestions(count = 2, excludeIds = []) {
-  const exclude = new Set(excludeIds);
-  let pool = ALL_QUESTIONS.filter((q) => !exclude.has(q.id));
-  if (pool.length < count) {
-    pool = [...ALL_QUESTIONS];
-  }
-  // Fisher-Yates shuffle
-  const copy = [...pool];
+function shuffleArray(arr) {
+  const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy.slice(0, count).map(toPublicQuestion);
+  return copy;
+}
+
+// Server-side shuffle bag so even stateless GET /api/questions/random visits all 572 before repeating
+let serverDeck = shuffleArray(ALL_QUESTIONS);
+let serverCursor = 0;
+
+function drawFromServerDeck(count = 2, excludeIds = []) {
+  const exclude = new Set(excludeIds);
+  const picked = [];
+  let safety = 0;
+  while (picked.length < count && safety < ALL_QUESTIONS.length * 2) {
+    if (serverCursor >= serverDeck.length) {
+      serverDeck = shuffleArray(ALL_QUESTIONS);
+      serverCursor = 0;
+    }
+    const candidate = serverDeck[serverCursor++];
+    if (!exclude.has(candidate.id) && !picked.some((p) => p.id === candidate.id)) {
+      picked.push(candidate);
+    }
+    safety++;
+  }
+  return picked.map(toPublicQuestion);
+}
+
+// Client-tracked full-deck cycle: guarantees EVERY single one of the 572 questions appears
+// at least once before any question repeats.
+function getNextCycleQuestions(count = 2, seenIds = [], lastPairIds = []) {
+  const seen = new Set(seenIds);
+  const lastPair = new Set(lastPairIds);
+
+  let unseen = ALL_QUESTIONS.filter((q) => !seen.has(q.id));
+  let cycleReset = false;
+  let picked = [];
+
+  if (unseen.length >= count) {
+    picked = shuffleArray(unseen).slice(0, count);
+  } else {
+    // Finish any remaining unseen question(s) first, then start a fresh shuffled cycle
+    picked = shuffleArray(unseen);
+    cycleReset = true;
+    const pickedIds = new Set(picked.map((q) => q.id));
+    const freshPool = ALL_QUESTIONS.filter((q) => !pickedIds.has(q.id) && !lastPair.has(q.id));
+    const needed = count - picked.length;
+    picked = picked.concat(shuffleArray(freshPool).slice(0, needed));
+  }
+
+  return {
+    questions: picked.map(toPublicQuestion),
+    cycleReset,
+    remaining: cycleReset ? ALL_QUESTIONS.length - picked.length : unseen.length - picked.length
+  };
+}
+
+function getRandomQuestions(count = 2, excludeIds = []) {
+  return drawFromServerDeck(count, excludeIds);
 }
 
 function getQuestionById(id) {
@@ -67,5 +116,6 @@ module.exports = {
   ALL_QUESTIONS,
   toPublicQuestion,
   getRandomQuestions,
+  getNextCycleQuestions,
   getQuestionById
 };

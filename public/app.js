@@ -10,6 +10,9 @@ const state = {
   solutionById: {},
   solutionOpenById: {},
   catalog: [],
+  seenIds: [],
+  cycle: 1,
+  totalBank: 572,
   busy: false,
 
   // Safe Browser Test Mode state
@@ -148,6 +151,7 @@ const els = {
   closeCatalogBtn: document.getElementById('closeCatalogBtn'),
   catalogSearch: document.getElementById('catalogSearch'),
   catalogList: document.getElementById('catalogList'),
+  resetCycleBtn: document.getElementById('resetCycleBtn'),
 
   toastBox: document.getElementById('toastBox')
 };
@@ -913,6 +917,37 @@ function renderAll() {
 /* =========================================================
    API Calls
    ========================================================= */
+const SEEN_STORAGE_KEY = 'ps_codelab_cycle_v1';
+
+function loadSeenState() {
+  try {
+    const raw = localStorage.getItem(SEEN_STORAGE_KEY);
+    if (!raw) return { seenIds: [], cycle: 1 };
+    const parsed = JSON.parse(raw);
+    return {
+      seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds.map(String) : [],
+      cycle: Number(parsed.cycle) || 1
+    };
+  } catch {
+    return { seenIds: [], cycle: 1 };
+  }
+}
+
+function saveSeenState(seenIds, cycle) {
+  try {
+    localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify({ seenIds, cycle }));
+  } catch {}
+}
+
+function updateBankBadge(totalBank) {
+  if (!els.bankCountBadge) return;
+  const total = totalBank || state.totalBank || 572;
+  state.totalBank = total;
+  const seenCount = state.seenIds.length;
+  els.bankCountBadge.textContent = `${seenCount} / ${total} Seen`;
+  els.bankCountBadge.title = `Cycle ${state.cycle} — zero repeats until all ${total} questions have appeared at least once.`;
+}
+
 async function fetchHealth() {
   try {
     const res = await fetch('/api/health');
@@ -923,22 +958,43 @@ async function fetchHealth() {
       .map((k) => ({ cpp: 'C++', c: 'C', python: 'Py', java: 'Java' }[k]));
     els.compilerBadge.textContent =
       ready.length === 4 ? '● C++ • C • Python • Java' : `● Native: ${ready.join(', ') || 'Online'}`;
-    els.bankCountBadge.textContent = `${data.questionCount} Questions`;
+    updateBankBadge(data.questionCount);
   } catch {
     els.compilerBadge.textContent = 'Compiler Offline';
   }
 }
 
 async function loadRandomPair() {
-  const exclude = state.questions.map((q) => q.id).join(',');
+  const lastPairIds = state.questions.map((q) => q.id);
   setBusy(true);
-  els.problemPane.innerHTML = `<div class="loading-state">Generating 2 fresh random questions from 500 problems...</div>`;
+  els.problemPane.innerHTML = `<div class="loading-state">Drawing 2 unseen random questions from all ${state.totalBank || 572} problems...</div>`;
   try {
-    const res = await fetch(`/api/questions/random?count=2&exclude=${encodeURIComponent(exclude)}`);
+    const res = await fetch('/api/questions/next', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        count: 2,
+        seenIds: state.seenIds,
+        lastPairIds
+      })
+    });
     const data = await res.json();
     state.questions = data.questions || [];
     state.activeIndex = 0;
-    els.bankCountBadge.textContent = `${data.totalBank} Questions`;
+
+    const drawnIds = state.questions.map((q) => q.id);
+    if (data.cycleReset) {
+      state.cycle = (state.cycle || 1) + 1;
+      state.seenIds = drawnIds;
+      showToast(`All ${data.totalBank} questions covered! Starting Cycle ${state.cycle}.`);
+    } else {
+      const seenSet = new Set(state.seenIds);
+      for (const id of drawnIds) seenSet.add(id);
+      state.seenIds = [...seenSet];
+    }
+    saveSeenState(state.seenIds, state.cycle);
+    updateBankBadge(data.totalBank);
+
     for (const q of state.questions) {
       getSavedCode(q, state.language);
       if (state.customInputById[q.id] === undefined) state.customInputById[q.id] = q.sample.input;
@@ -1075,6 +1131,7 @@ async function submitQuestion() {
 
 function renderCatalog(filterText = '') {
   const needle = filterText.trim().toLowerCase();
+  const seenSet = new Set(state.seenIds);
   const filtered = state.catalog.filter(
     (item) =>
       !needle ||
@@ -1084,12 +1141,15 @@ function renderCatalog(filterText = '') {
   );
   els.catalogList.innerHTML = filtered
     .map(
-      (item) => `
+      (item) => {
+        const isSeen = seenSet.has(item.id);
+        return `
       <button class="catalog-item" data-qid="${escapeHtml(item.id)}" type="button">
         <span class="catalog-item-title">${escapeHtml(item.title)}</span>
-        <span class="catalog-item-meta">${escapeHtml(item.category)} • ${escapeHtml(item.difficulty)}</span>
+        <span class="catalog-item-meta">${escapeHtml(item.category)} • ${escapeHtml(item.difficulty)}${isSeen ? ' • <strong style="color:#15803d;">✓ Seen</strong>' : ''}</span>
       </button>
-    `
+    `;
+      }
     )
     .join('');
 
@@ -1101,6 +1161,11 @@ function renderCatalog(filterText = '') {
         const data = await res.json();
         if (data.question) {
           state.questions[state.activeIndex] = data.question;
+          if (!state.seenIds.includes(qid)) {
+            state.seenIds.push(qid);
+            saveSeenState(state.seenIds, state.cycle);
+            updateBankBadge(state.totalBank);
+          }
           getSavedCode(data.question, state.language);
           if (state.customInputById[qid] === undefined) state.customInputById[qid] = data.question.sample.input;
           els.catalogModal.classList.add('hidden');
@@ -1169,6 +1234,14 @@ els.sideBrowseBtn.addEventListener('click', async () => {
 });
 
 els.closeCatalogBtn.addEventListener('click', () => els.catalogModal.classList.add('hidden'));
+els.resetCycleBtn?.addEventListener('click', () => {
+  state.seenIds = state.questions.map((q) => q.id);
+  state.cycle = 1;
+  saveSeenState(state.seenIds, state.cycle);
+  updateBankBadge(state.totalBank);
+  renderCatalog(els.catalogSearch.value);
+  showToast('Question cycle reset! Next draws will cover all 572 questions fresh.');
+});
 els.catalogModal.addEventListener('click', (e) => {
   if (e.target === els.catalogModal) els.catalogModal.classList.add('hidden');
 });
@@ -1301,6 +1374,9 @@ els.codeEditor.addEventListener('keydown', (e) => {
   }
 });
 
-// Boot
+// Boot — restore persistent seen-question cycle so every single one of the 572 appears before repeating
+const savedCycle = loadSeenState();
+state.seenIds = savedCycle.seenIds;
+state.cycle = savedCycle.cycle;
 fetchHealth();
 loadRandomPair();

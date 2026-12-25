@@ -284,10 +284,13 @@
           <h2 id="catalogTitle">Full Question Bank (Arrays, Strings &amp; Edge Cases)</h2>
           <p class="catalog-sub">Search by title, category, or difficulty and load any problem into your active slot.</p>
         </div>
-        <button class="btn btn-outline btn-sm" id="closeCatalogBtn" type="button">Close</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-outline btn-sm" id="resetCycleBtn" type="button" title="Clear seen progress and start a fresh cycle">Reset Cycle</button>
+          <button class="btn btn-outline btn-sm" id="closeCatalogBtn" type="button">Close</button>
+        </div>
       </div>
       <div class="catalog-search-wrap">
-        <input type="text" id="catalogSearch" class="catalog-search" placeholder="Search 500 questions (e.g., Kadane, anagram, sliding window, caesar)..." />
+        <input type="text" id="catalogSearch" class="catalog-search" placeholder="Search 572 questions (e.g., Kadane, anagram, matrix, sliding window)..." />
       </div>
       <div class="catalog-list" id="catalogList"></div>
     </div>

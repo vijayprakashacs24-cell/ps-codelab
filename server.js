@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFile, spawn } = require('child_process');
-const { ALL_QUESTIONS, toPublicQuestion, getRandomQuestions, getQuestionById } = require('./data/questions');
+const { ALL_QUESTIONS, toPublicQuestion, getRandomQuestions, getNextCycleQuestions, getQuestionById } = require('./data/questions');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -427,6 +427,18 @@ const server = http.createServer(async (req, res) => {
           java: localTools.java ? 'native' : 'online'
         },
         questionCount: ALL_QUESTIONS.length
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/questions/next') {
+      const body = await readJsonBody(req);
+      const count = Math.min(Math.max(Number(body.count) || 2, 1), 5);
+      const seenIds = Array.isArray(body.seenIds) ? body.seenIds.map(String) : [];
+      const lastPairIds = Array.isArray(body.lastPairIds) ? body.lastPairIds.map(String) : [];
+      const next = getNextCycleQuestions(count, seenIds, lastPairIds);
+      return sendJson(res, 200, {
+        ...next,
+        totalBank: ALL_QUESTIONS.length
       });
     }
 
